@@ -16,9 +16,11 @@ PURPLE = "#51247A"
 st.markdown(
     f"""
     <style>
-    .stApp {{ background:#FCFBFD; color:#28232D; }}
-    .block-container {{ max-width:1180px; padding-top:2.1rem; padding-bottom:5rem; }}
-    h1 {{ color:{PURPLE}; font-size:2.6rem !important; letter-spacing:-.04em; }}
+    .stApp {{ background:#FCFBFD; color:#28232D; font-size:17px; }}
+    .block-container {{ max-width:1480px; padding-top:1.8rem; padding-bottom:4rem; }}
+    h1 {{ color:{PURPLE}; font-size:3rem !important; letter-spacing:-.04em; }}
+    h2 {{ font-size:2rem !important; }}
+    h3 {{ font-size:1.45rem !important; }}
     h2,h3 {{ letter-spacing:-.025em; }}
     [data-testid="stSidebar"] {{ background:#F8F5FA; }}
     div[data-testid="stExpander"], div[data-testid="stVerticalBlockBorderWrapper"] {{
@@ -28,22 +30,22 @@ st.markdown(
     div[data-baseweb="select"] > div {{ background:white; border-color:#DDD2E3; border-radius:10px; }}
     .hero-note {{ background:#F3EDF7; border-left:4px solid {PURPLE}; padding:1rem 1.2rem;
       border-radius:0 12px 12px 0; margin:.8rem 0 1.6rem; font-size:1.06rem; }}
-    .intro {{ color:#625969; font-size:1.08rem; margin-bottom:1.3rem; }}
+    .intro {{ color:#554C5A; font-size:1.18rem; line-height:1.55; margin-bottom:1.3rem; }}
     .eyebrow, .group-label {{ color:{PURPLE}; text-transform:uppercase; letter-spacing:.095em;
       font-weight:750; font-size:.78rem; }}
     .group-label {{ margin:2rem 0 .7rem; padding-bottom:.45rem; border-bottom:1px solid #DED3E4; }}
     .compact-group {{ color:{PURPLE}; text-transform:uppercase; letter-spacing:.085em; font-weight:750;
       font-size:.72rem; margin:.45rem 0 .15rem; padding-bottom:.22rem; border-bottom:1px solid #DED3E4; }}
     .compact-asset {{ line-height:1.15; padding:.05rem 0; }}
-    .compact-name {{ font-size:.92rem; font-weight:720; color:#2C2530; }}
-    .compact-purpose {{ font-size:.72rem; color:#6A616E; white-space:nowrap; overflow:hidden;
+    .compact-name {{ font-size:1.05rem; font-weight:740; color:#2C2530; }}
+    .compact-purpose {{ font-size:.86rem; color:#5F5663; white-space:nowrap; overflow:hidden;
       text-overflow:ellipsis; margin-top:.12rem; }}
     .asset-name {{ font-size:1.22rem; line-height:1.25; font-weight:750; color:#2C2530; margin-bottom:.45rem; }}
     .asset-copy {{ color:#514957; line-height:1.48; min-height:6.2rem; }}
     .effort-pill {{ display:inline-block; background:#EEE7F2; color:{PURPLE}; border-radius:999px;
       padding:.18rem .55rem; font-size:.76rem; font-weight:700; margin-bottom:.65rem; }}
-    .nav-current {{ background:{PURPLE}; color:white; padding:.7rem 1rem; border-radius:999px;
-      text-align:center; font-weight:700; }}
+    .nav-current {{ background:{PURPLE}; color:white; padding:.78rem 1rem; border-radius:999px;
+      text-align:center; font-size:1.05rem; font-weight:750; }}
     .rank-card {{ background:white; border:1px solid #E7DFEA; border-radius:13px;
       padding:.9rem 1rem; min-height:112px; }}
     .stButton>button, .stDownloadButton>button {{ border-radius:999px; }}
@@ -261,44 +263,66 @@ def calendar_board_html(discussion):
     month_starts = pd.date_range(date.today().replace(day=1), date(date.today().year, 12, 1), freq="MS")
     months = [month.strftime("%B") for month in month_starts]
     total_weeks = max(4, len(months) * 4)
-    palette = ["#51247A", "#8246AF", "#2F7D8C", "#D06B42", "#3B6FB6", "#A33F6B", "#4F8A5B", "#8B6B3E"]
+    current_week = min(3, (date.today().day - 1) // 7)
+    palette = ["#51247A", "#6F2C91", "#005A70", "#8A1538", "#005F3C", "#354A9F", "#714F00", "#7A2855"]
     tasks = []
     for index, row in discussion.iterrows():
         days = max(0.5, float(row["Time on task (days)"]))
         tasks.append({"id": f"task-{index}", "name": str(row["Project resource"]), "days": days, "colour": palette[index % len(palette)]})
-    payload = json.dumps({"months": months, "totalWeeks": total_weeks, "tasks": tasks})
+    attendees = st.session_state.get("catchup_attendees", [])
+    payload = json.dumps({
+        "months": months,
+        "totalWeeks": total_weeks,
+        "currentWeek": current_week,
+        "tasks": tasks,
+        "cadence": st.session_state.get("catchup_cadence", "To be agreed"),
+        "attendees": attendees,
+        "totalDays": sum(task["days"] for task in tasks),
+    })
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><style>
-*{{box-sizing:border-box}} body{{margin:0;background:#FCFBFD;color:#29232D;font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}}
-.hint{{margin:0 0 14px;color:#625969}} .board{{border:1px solid #DED4E3;border-radius:14px;overflow:hidden;background:white}}
-.head,.task-row{{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr)}}
-.name-head{{padding:10px 12px;background:#F3EDF7;color:#51247A;font-weight:750;border-right:1px solid #DED4E3}}
+*{{box-sizing:border-box}} body{{margin:0;background:#FCFBFD;color:#29232D;font:17px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}}
+.toolbar{{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:13px 16px;background:#F3EDF7;border:1px solid #D8CBE0;border-radius:14px}}
+.summary{{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700;color:#3A3040}} .chip{{background:white;border:1px solid #D4C5DD;border-radius:999px;padding:6px 10px}}
+.actions{{display:flex;gap:9px;align-items:center;flex-wrap:wrap}} .toggle{{display:flex;align-items:center;gap:8px;font-weight:750;color:#51247A;padding:8px 10px;background:white;border-radius:9px}}
+.toggle input{{width:22px;height:22px;accent-color:#51247A}} .hint{{margin:0 0 14px;color:#554C5A;font-size:17px;line-height:1.45}}
+.board{{border:2px solid #CDBED6;border-radius:14px;overflow:hidden;background:white}}
+.head,.task-row{{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr)}}
+.name-head{{padding:13px 15px;background:#EDE4F2;color:#51247A;font-size:15px;font-weight:800;border-right:2px solid #CDBED6}}
 .months{{display:grid;grid-template-columns:repeat({len(months)},1fr);background:#F3EDF7}}
-.month{{padding:7px 2px;text-align:center;color:#51247A;font-weight:750;border-right:1px solid #CDBFD5}}
+.month{{padding:11px 2px;text-align:center;color:#51247A;font-size:18px;font-weight:800;border-right:2px solid #BFAFC9}}
 .week-head{{display:grid;grid-template-columns:repeat({total_weeks},1fr);grid-column:2;background:#FAF8FB;border-top:1px solid #E7E0EA}}
-.week-head span{{text-align:center;padding:4px 0;font-size:10px;color:#776D7B;border-right:1px solid #ECE6EF}}
-.task-row{{min-height:54px;border-top:1px solid #ECE6EF}} .task-name{{padding:9px 12px;border-right:1px solid #DED4E3;font-weight:650;line-height:1.25;display:flex;align-items:center}}
+.week-head span{{text-align:center;padding:7px 0;font-size:12px;font-weight:700;color:#645A69;border-right:1px solid #E2D9E6}}
+.week-head span.current{{background:#E2F2F5;color:#004B5B;box-shadow:inset 0 -4px #00758A}}
+.task-row{{min-height:68px;border-top:1px solid #DED5E2}} .task-name{{padding:11px 15px;border-right:2px solid #CDBED6;font-size:17px;font-weight:750;line-height:1.25;display:flex;align-items:center}}
 .track{{position:relative;min-width:0;overflow:hidden;background:#FDFCFE}}
 .grid{{position:absolute;inset:0;display:grid;grid-template-columns:repeat({total_weeks},1fr)}}
-.cell{{border-right:1px dashed #E6DFE9}} .cell.month-end{{border-right:2px solid #CFC2D6}}
-.bar{{position:absolute;top:11px;height:31px;border-radius:7px;color:white;font-weight:750;font-size:12px;display:flex;align-items:center;justify-content:center;cursor:grab;box-shadow:0 2px 5px #33233f33;overflow:hidden;white-space:nowrap;user-select:none;touch-action:none}}
-.bar:active{{cursor:grabbing}} .download{{margin-top:16px;display:flex;justify-content:flex-end}}
-button{{border:0;border-radius:999px;background:#51247A;color:white;font-weight:700;padding:10px 18px;cursor:pointer}}
-@media(max-width:760px){{.head,.task-row{{grid-template-columns:135px minmax(0,1fr)}}.task-name{{font-size:12px;padding:8px}}.month{{font-size:11px}}}}
+.cell{{border-right:1px dashed #D8CEDD}} .cell.month-end{{border-right:3px solid #BFAFC9}} .cell.current{{background:#EAF6F8}}
+.bar{{position:absolute;top:19px;height:30px;border-radius:7px;color:white;font-weight:800;cursor:grab;box-shadow:0 3px 8px #33233f44;user-select:none;touch-action:none;outline:0}}
+.bar::after{{content:'';position:absolute;inset:-8px -10px;min-width:28px}} .bar:active{{cursor:grabbing}} .bar:focus{{outline:4px solid #E0B000;outline-offset:2px}}
+.bar.snapped{{box-shadow:0 0 0 4px #00A2B8,0 3px 8px #33233f44}} .duration{{position:absolute;left:calc(100% + 6px);top:2px;color:#342A38;background:white;border:1px solid #D2C7D7;border-radius:999px;padding:3px 7px;font-size:12px;white-space:nowrap}}
+.bar.near-end .duration{{left:auto;right:calc(100% + 6px)}} .download{{margin-top:16px;display:flex;justify-content:flex-end}}
+button{{min-height:42px;border:0;border-radius:999px;background:#51247A;color:white;font-size:14px;font-weight:750;padding:10px 16px;cursor:pointer}} button.secondary{{background:white;color:#51247A;border:2px solid #51247A}}
+@media(max-width:800px){{body{{font-size:14px}}.head,.task-row{{grid-template-columns:150px minmax(0,1fr)}}.task-name{{font-size:13px;padding:8px}}.month{{font-size:12px}}.duration{{display:none}}}}
 </style></head><body>
-<p class="hint">Drag each coloured bar horizontally. Bars snap to week positions; their length reflects the time-on-task estimate.</p>
+<div class="toolbar"><div class="summary"><span class="chip" id="resourceSummary"></span><span class="chip" id="meetingSummary"></span></div><div class="actions"><label class="toggle"><input type="checkbox" id="snapEnds" checked>Snap to activity ends</label><button class="secondary" id="sequence">Arrange sequentially</button><button class="secondary" id="reset">Reset</button><button id="fullscreen">Full-screen board</button></div></div>
+<p class="hint"><b>Drag or click</b> within a row to place a resource. Use the arrow keys when a bar is focused. Bars normally snap to weeks; when the option is selected they also snap to the end of another activity.</p>
 <div class="board"><div class="head"><div class="name-head">PROJECT RESOURCE</div><div class="months" id="months"></div><div></div><div class="week-head" id="weeks"></div></div><div id="rows"></div></div>
 <div class="download"><button id="download">Download calendar as CSV</button></div>
 <script>
 const data={payload}; const positions={{}};
+document.getElementById('resourceSummary').textContent=data.tasks.length+' resources · '+data.totalDays+' total days';
+document.getElementById('meetingSummary').textContent=data.cadence+' catch-up · '+(data.attendees.join(', ')||'attendees to agree');
 const monthsEl=document.getElementById('months'); data.months.forEach(m=>{{const d=document.createElement('div');d.className='month';d.textContent=m;monthsEl.appendChild(d)}});
-const weeksEl=document.getElementById('weeks'); for(let i=0;i<data.totalWeeks;i++){{const s=document.createElement('span');s.textContent='W'+((i%4)+1);weeksEl.appendChild(s)}}
-function place(bar,slot){{const weeks=Math.max(0.071,Number(bar.dataset.days)/7);const max=Math.max(0,data.totalWeeks-weeks);slot=Math.max(0,Math.min(Math.round(slot),Math.floor(max)));positions[bar.id]=slot;bar.style.left=(slot/data.totalWeeks*100)+'%';bar.style.width=(weeks/data.totalWeeks*100)+'%';}}
+const weeksEl=document.getElementById('weeks'); for(let i=0;i<data.totalWeeks;i++){{const s=document.createElement('span');s.textContent='W'+((i%4)+1);if(i===data.currentWeek)s.classList.add('current');weeksEl.appendChild(s)}}
+function durationWeeks(bar){{return Math.max(0.071,Number(bar.dataset.days)/7)}}
+function resolveSlot(bar,raw,useEndSnap=true){{let slot=useEndSnap?Math.round(raw):raw;bar.classList.remove('snapped');if(useEndSnap&&document.getElementById('snapEnds').checked){{const ends=data.tasks.filter(t=>t.id!==bar.id&&positions[t.id]!==undefined).map(t=>positions[t.id]+Math.max(0.071,t.days/7));if(ends.length){{const nearest=ends.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a);if(Math.abs(nearest-raw)<=0.7){{slot=nearest;bar.classList.add('snapped')}}}}}}const max=Math.max(0,data.totalWeeks-durationWeeks(bar));return Math.max(0,Math.min(slot,max))}}
+function place(bar,raw,useEndSnap=true){{const slot=resolveSlot(bar,raw,useEndSnap);const weeks=durationWeeks(bar);positions[bar.id]=slot;bar.style.left=(slot/data.totalWeeks*100)+'%';bar.style.width=(weeks/data.totalWeeks*100)+'%';bar.classList.toggle('near-end',slot+weeks>data.totalWeeks-2);bar.setAttribute('aria-valuenow',slot.toFixed(2));}}
 const rows=document.getElementById('rows'); data.tasks.forEach((task,index)=>{{
  const row=document.createElement('div');row.className='task-row';const label=document.createElement('div');label.className='task-name';label.textContent=task.name;
  const track=document.createElement('div');track.className='track';const grid=document.createElement('div');grid.className='grid';
- for(let i=0;i<data.totalWeeks;i++){{const cell=document.createElement('div');cell.className='cell'+((i+1)%4===0?' month-end':'');grid.appendChild(cell)}}track.appendChild(grid);
- const bar=document.createElement('div');bar.className='bar';bar.id=task.id;bar.dataset.days=task.days;bar.style.background=task.colour;bar.textContent=task.days+'d';track.appendChild(bar);place(bar,0);
+ for(let i=0;i<data.totalWeeks;i++){{const cell=document.createElement('div');cell.className='cell'+((i+1)%4===0?' month-end':'')+(i===data.currentWeek?' current':'');grid.appendChild(cell)}}track.appendChild(grid);
+ const bar=document.createElement('div');bar.className='bar';bar.id=task.id;bar.dataset.days=task.days;bar.style.background=task.colour;bar.tabIndex=0;bar.setAttribute('role','slider');bar.setAttribute('aria-label',task.name+', '+task.days+' days');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(data.totalWeeks));const badge=document.createElement('span');badge.className='duration';badge.textContent=task.days+'d';bar.appendChild(badge);track.appendChild(bar);place(bar,0,false);
  bar.addEventListener('pointerdown',e=>{{e.preventDefault();bar.setPointerCapture(e.pointerId);bar.dataset.dragging='yes';}});
  bar.addEventListener('pointermove',e=>{{if(bar.dataset.dragging!=='yes')return;const r=track.getBoundingClientRect();place(bar,(e.clientX-r.left)/r.width*data.totalWeeks);}});
  bar.addEventListener('pointerup',e=>{{bar.dataset.dragging='no';if(bar.hasPointerCapture(e.pointerId))bar.releasePointerCapture(e.pointerId);}});
@@ -306,11 +330,15 @@ const rows=document.getElementById('rows'); data.tasks.forEach((task,index)=>{{
  document.addEventListener('mousemove',e=>{{if(!mouseDragging)return;const r=track.getBoundingClientRect();place(bar,(e.clientX-r.left)/r.width*data.totalWeeks);}});
  document.addEventListener('mouseup',()=>{{mouseDragging=false;}});
  track.addEventListener('click',e=>{{if(e.target===bar)return;const r=track.getBoundingClientRect();place(bar,(e.clientX-r.left)/r.width*data.totalWeeks);}});
+ bar.addEventListener('keydown',e=>{{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();place(bar,(positions[bar.id]||0)+(e.key==='ArrowRight'?1:-1));}});
  row.appendChild(label);row.appendChild(track);rows.appendChild(row);
 }});
+document.getElementById('sequence').onclick=()=>{{let cursor=0;data.tasks.forEach(task=>{{const bar=document.getElementById(task.id);place(bar,cursor,false);cursor+=durationWeeks(bar)}})}};
+document.getElementById('reset').onclick=()=>{{data.tasks.forEach(task=>place(document.getElementById(task.id),0,false))}};
+document.getElementById('fullscreen').onclick=()=>{{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}};
 document.getElementById('download').onclick=()=>{{
- const lines=[['Project resource','Start month','Start week','Time on task (days)','Duration in weeks','End month','End week']];
- data.tasks.forEach(t=>{{const start=positions[t.id]||0;const duration=t.days/7;const end=Math.min(data.totalWeeks-0.001,start+duration);lines.push([t.name,data.months[Math.floor(start/4)],(start%4)+1,t.days,duration.toFixed(2),data.months[Math.floor(end/4)],(Math.floor(end)%4)+1])}});
+ const lines=[['Project resource','Start month','Start week position','Time on task (days)','Duration in weeks','End month','End week position','Catch-up cadence','Attendees']];
+ data.tasks.forEach(t=>{{const start=positions[t.id]||0;const duration=t.days/7;const end=Math.min(data.totalWeeks-0.001,start+duration);lines.push([t.name,data.months[Math.floor(start/4)],(start%4+1).toFixed(2),t.days,duration.toFixed(2),data.months[Math.floor(end/4)],(end%4+1).toFixed(2),data.cadence,data.attendees.join('; ')])}});
  const csv=lines.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\\n');const blob=new Blob([csv],{{type:'text/csv'}});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='inclusive-learning-resource-calendar.csv';a.click();URL.revokeObjectURL(a.href);
 }};
 </script></body></html>"""
@@ -527,6 +555,8 @@ st.session_state.setdefault("custom_description", "")
 st.session_state.setdefault("custom_purpose", "")
 st.session_state.setdefault("custom_notes", "")
 st.session_state.setdefault("custom_effort", "Light")
+st.session_state.setdefault("catchup_cadence", "Fortnightly")
+st.session_state.setdefault("catchup_attendees", ["Charlotte", "Dom", "Gregory"])
 defaults = {"Initiative-on-a-page", "Support request list", "Evaluation framework and key questions"}
 for name, meta in BASE_ASSETS.items():
     s = slug(name)
@@ -596,6 +626,18 @@ if st.session_state.screen == 1:
                 unsafe_allow_html=True,
             )
             row[1].checkbox("Select", key=f"select_{slug(name)}")
+    st.markdown('<div class="compact-group">Charlotte’s preferred catch-ups</div>', unsafe_allow_html=True)
+    catchup = st.columns([1.4, 2.6], gap="large")
+    catchup[0].selectbox(
+        "Preferred cadence",
+        ["Ad hoc / when useful", "Weekly", "Fortnightly", "Monthly", "At key milestones only", "Other"],
+        key="catchup_cadence",
+    )
+    catchup[1].multiselect(
+        "Who would attend?",
+        ["Charlotte", "Dom", "Gregory", "Inclusive Learning Design team representative", "Other stakeholder"],
+        key="catchup_attendees",
+    )
     count = len(selected_names())
     footer = st.columns([1.2, 2.2], vertical_alignment="center")
     footer[0].markdown(f"**{count} selected**")
@@ -606,6 +648,8 @@ elif st.session_state.screen == 2:
     reconcile_discussion(selected)
     st.header("Rate usefulness and estimate effort")
     st.markdown('<p class="intro">Use the table as a quick conversation aid. Ratings are from 1 (low) to 5 (high); time on task is the estimated number of working days.</p>', unsafe_allow_html=True)
+    attendees_text = ", ".join(st.session_state.catchup_attendees) or "To be agreed"
+    st.caption(f"Charlotte’s preferred catch-up: {st.session_state.catchup_cadence} · Attendees: {attendees_text}")
     if not selected:
         st.warning("No resources are selected. Return to screen 1 and choose at least one.")
     if selected:
@@ -640,7 +684,7 @@ else:
     if not selected:
         st.warning("No resources are selected. Return to screen 1 and choose at least one.")
     else:
-        board_height = 190 + len(st.session_state.discussion_df) * 55
+        board_height = 320 + len(st.session_state.discussion_df) * 68
         st.iframe(calendar_board_html(st.session_state.discussion_df), height=board_height, width="stretch")
 
 st.divider()

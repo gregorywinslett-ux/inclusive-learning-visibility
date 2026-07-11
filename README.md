@@ -26,6 +26,9 @@ Streamlit will print a local address, usually `http://localhost:8501`.
 - Optional activity prompts from the earlier IAC update
 - A drag-and-drop calendar from the current month to December, with four week positions per month
 - Proportional coloured bars where seven days equals one week position
+- Optional snapping to the exact end of another activity, plus one-click sequential arrangement
+- A compact preferred catch-up cadence and attendee selection for Charlotte
+- Large-room styling, current-week highlighting, keyboard movement and a full-screen board control
 - A CSV download generated from the dragged calendar positions
 
 ## Calendar model
